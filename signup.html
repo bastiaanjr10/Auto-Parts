@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Registro</title>
+  <link rel="stylesheet" href="css/login.css" />
+</head>
+<body>
+  <div class="container">
+    <h2>Registrarse</h2>
+    <form id="signupForm">
+      <div class="form-group">
+        <input type="text" id="name" placeholder="Nombre o Empresa" required>
+      </div>
+      <div class="form-group">
+        <input type="email" id="email" placeholder="Correo" required>
+      </div>
+      <div class="form-group">
+        <input type="password" id="password" placeholder="Contraseña" required>
+      </div>
+      <div class="form-group">
+        <label for="tipoUsuario">Tipo de usuario:</label>
+        <select id="tipoUsuario" required>
+          <option value="cliente">Cliente</option>
+          <option value="empresa">Empresa</option>
+        </select>
+      </div>
+      <button type="submit">Registrarse</button>
+    </form>
+
+    <div class="signup-link">
+      ¿Ya tienes cuenta? <a href="login.html">Inicia Sesión</a>
+    </div>
+    <div id="error" class="error-message"></div>
+  </div>
+
+  <script type="module">
+    import { auth } from './js/firebase-init.js';
+    import { createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
+    import { getFirestore, doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
+
+    const db = getFirestore();
+
+    document.getElementById('signupForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const name = document.getElementById('name').value;
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const tipoUsuario = document.getElementById('tipoUsuario').value;
+
+      createUserWithEmailAndPassword(auth, email, password)
+        .then(async (userCredential) => {
+          const user = userCredential.user;
+
+          await setDoc(doc(db, "usuarios", user.uid), {
+            nombre: name,
+            email: email,
+            rol: tipoUsuario
+          });
+
+          localStorage.setItem("nombreUsuario", name);
+          localStorage.setItem("rolUsuario", tipoUsuario);
+
+          alert("Usuario registrado correctamente");
+          window.location.href = "index.html";
+        })
+        .catch(error => {
+          console.error("Error en el registro:", error.code, error.message);
+          document.getElementById('error').textContent = error.message;
+        });
+    });
+  </script>
+</body>
+</html>

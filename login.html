@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Iniciar Sesión</title>
+  <link rel="stylesheet" href="css/login.css" />
+</head>
+<body>
+  <div class="container">
+    <h2>Iniciar Sesión</h2>
+    <form id="loginForm">
+      <div class="form-group">
+        <input type="email" id="email" placeholder="Correo electrónico" required />
+      </div>
+      <div class="form-group">
+        <input type="password" id="password" placeholder="Contraseña" required />
+      </div>
+      <button type="submit">Iniciar Sesión</button>
+    </form>
+
+    <div class="form-group" style="margin-top: 15px;">
+      <button onclick="window.location.href='index.html'" class="btn btn-secondary">Seguir sin iniciar sesión</button>
+    </div>
+
+    <div class="signup-link">
+      ¿No tienes cuenta? <a href="signup.html">Regístrate</a>
+    </div>
+    <div id="error" class="error-message"></div>
+  </div>
+
+  <script type="module">
+    import { auth, db } from './js/firebase-init.js';
+    import { signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js';
+    import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js';
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      try {
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+        const uid = user.uid;
+
+        // Buscar en 'usuarios'
+        const docRefUsuarios = doc(db, "usuarios", uid);
+        const docSnapUsuarios = await getDoc(docRefUsuarios);
+
+        // Si no está en 'usuarios', buscar en 'b2b_clients'
+        let datos = null;
+        if (docSnapUsuarios.exists()) {
+          datos = docSnapUsuarios.data();
+        } else {
+          const docRefB2B = doc(db, "usuarios", uid);
+          const docSnapB2B = await getDoc(docRefB2B);
+          if (docSnapB2B.exists()) {
+            datos = docSnapB2B.data();
+            datos.rol = "empresa"; // Asignar rol manual si no existe
+          }
+        }
+
+        if (!datos) {
+          throw new Error("No se encontraron datos del usuario.");
+        }
+
+        const nombre = datos.nombre || datos.empresa || "Usuario";
+        const rol = datos.rol || "cliente";
+
+        // Guardar en localStorage
+        localStorage.setItem("nombreUsuario", nombre);
+        localStorage.setItem("rolUsuario", rol);
+
+        // Redirigir según rol (puedes cambiar la ruta si separas vistas)
+        window.location.href = "index.html";
+
+      } catch (error) {
+        document.getElementById('error').textContent = "Error: " + error.message;
+        console.error("Error al iniciar sesión:", error.code, error.message);
+      }
+    });
+  </script>
+</body>
+</html>
